@@ -1,103 +1,125 @@
 # ✍️ Agentic Blog Writer
 
-An AI-powered blog writing system built with **LangGraph** that plans, researches, validates evidence, and generates publication-ready technical blog posts.
+An AI-powered multi-agent blog generation system built with **LangGraph**, **FastAPI**, and **Streamlit** that automatically plans, researches, validates evidence, generates publication-ready blog posts, and creates AI-powered illustrations.
 
-Unlike traditional single-prompt generators, this project uses a multi-stage workflow where an LLM first plans the article, decides whether web research is required, gathers supporting evidence, and finally writes the complete blog.
-
----
-
-## Features
-
-- AI planner for blog structure
-- Automatic web research using Tavily Search
-- Evidence processing and validation
-- Conditional research retries
-- SEO title generation
-- Meta description generation
-- Image prompt generation for diagrams and illustrations
-- Streamlit web interface
-- Structured outputs using Pydantic
-- LangGraph workflow orchestration
+Unlike traditional single-prompt generators, this project uses a structured multi-agent workflow where an LLM first plans the article, decides whether web research is required, gathers supporting evidence, writes the final article, and generates relevant illustrations.
 
 ---
 
-## Architecture
+# 🚀 Features
+
+- 🤖 Multi-agent workflow using LangGraph
+- 📝 AI planner for blog structure generation
+- 🌐 Automatic web research using Tavily Search
+- ✅ Evidence processing and validation
+- 🔁 Conditional research retry mechanism
+- ✍️ Publication-ready markdown generation
+- 📈 SEO title generation
+- 📄 Meta description generation
+- 🎨 AI-powered image generation
+- 🖥️ FastAPI backend with REST API
+- 🎯 Streamlit frontend
+- 📦 Structured outputs using Pydantic
+- 💾 Download generated blog as Markdown
+
+---
+
+# 🏗️ Architecture
 
 ```text
-                User
-                  │
-                  ▼
-            Planner Agent
-                  │
-                  │
-        Need Research?
-          /           \
-        Yes            No
-         │              │
-         ▼              ▼
-   Tavily Web Search   Writer
-         │
-         ▼
-  Evidence Processing
-         │
-  Evidence Sufficient?
-      /            \
-    No              Yes
-     │                │
-     ▼                ▼
- Planner Retry      Writer
-        ▲
-        │
-    (Max 2 retries)
-
-              │
-              ▼
-        Final Blog Article
+                  User
+                    │
+                    ▼
+             Streamlit Frontend
+                    │
+             HTTP Request (REST)
+                    │
+                    ▼
+              FastAPI Backend
+                    │
+                    ▼
+             LangGraph Workflow
+                    │
+        ┌───────────┴───────────┐
+        │                       │
+        ▼                       ▼
+   Planner Agent          Research Needed?
+                                │
+                     ┌──────────┴──────────┐
+                     │                     │
+                    Yes                    No
+                     │                     │
+                     ▼                     ▼
+             Tavily Web Search         Writer
+                     │
+                     ▼
+           Evidence Processing
+                     │
+           Evidence Sufficient?
+              │               │
+             No              Yes
+              │               │
+              ▼               ▼
+         Planner Retry      Writer
+                                │
+                                ▼
+                      Image Generation
+                                │
+                                ▼
+                         Final Response
 ```
 
 ---
 
-## Tech Stack
+# 🛠 Tech Stack
 
 | Component | Technology |
 |-----------|------------|
 | Workflow | LangGraph |
 | LLM | Groq |
-| Search | Tavily Search |
+| Backend | FastAPI |
 | Frontend | Streamlit |
+| Search | Tavily Search |
 | Validation | Pydantic |
-| Environment | Python 3.11 |
+| Image Generation | Hugging Face Inference API |
+| HTTP Client | HTTPX |
+| Environment | Python |
 | Dependency Manager | uv |
 
 ---
 
-## Project Structure
+# 📂 Project Structure
 
 ```text
 agentic-blog-writer/
-
-backend/
 │
-├── graph.py
-├── llm.py
-├── prompts.py
-├── schemas.py
-├── utils.py
-└── __init__.py
-
-frontend/
-└── streamlit_app.py
-
-test_backend.py
-test_tavily.py
-
-pyproject.toml
-README.md
+├── backend/
+│   ├── api.py
+│   ├── routes.py
+│   ├── graph.py
+│   ├── llm.py
+│   ├── prompts.py
+│   ├── schemas.py
+│   ├── utils.py
+│   ├── nodes/
+│   │     └── image_node.py
+│   ├── services/
+│   │     └── image_generator.py
+│   └── static/
+│
+├── frontend/
+│   └── streamlit_app.py
+│
+├── test_image.py
+├── test_tavily.py
+├── pyproject.toml
+├── uv.lock
+└── README.md
 ```
 
 ---
 
-## Installation
+# ⚙️ Installation
 
 Clone the repository
 
@@ -117,89 +139,134 @@ Create a `.env` file
 ```env
 GROQ_API_KEY=your_groq_key
 TAVILY_API_KEY=your_tavily_key
+HF_TOKEN=your_huggingface_token
 ```
 
 ---
 
-## Run the application
+# ▶️ Running the Project
+
+Start the FastAPI backend
+
+```bash
+uv run main.py
+```
+
+In another terminal, start the Streamlit frontend
 
 ```bash
 uv run streamlit run frontend/streamlit_app.py
 ```
 
+Open your browser:
+
+```
+http://localhost:8501
+```
+
+FastAPI documentation is available at:
+
+```
+http://127.0.0.1:8000/docs
+```
+
 ---
 
-## Example Workflow
+# 🔄 Workflow
 
-User Request
+### User Request
 
-> Explain Segment Trees with diagrams.
-
-↓
-
-Planner
-
-- Determines if research is needed
-- Creates article outline
-- Generates search queries
+> Explain Segment Trees with illustrations.
 
 ↓
 
-Search
+### Planner Agent
 
-- Retrieves relevant information using Tavily
+- Determines whether web research is required
+- Generates article outline
+- Creates search queries
 
 ↓
 
-Evidence Processing
+### Tavily Search
 
-- Removes duplicate sources
+- Retrieves relevant sources
+
+↓
+
+### Evidence Processing
+
+- Removes duplicate information
 - Validates evidence quality
-- Retries search if necessary
+- Retries search when necessary
 
 ↓
 
-Writer
+### Writer Agent
 
-Generates:
+Generates
 
-- Complete markdown article
+- Complete Markdown article
 - SEO title
 - Meta description
 - Image prompts
 
+↓
+
+### Image Generation
+
+Creates AI-generated illustrations relevant to the article.
+
+↓
+
+### Final Blog
+
+Displayed in Streamlit with downloadable Markdown.
+
 ---
 
-## Current Features
+# ✨ Current Features
 
-- Planner Agent
-- Web Search Integration
-- Evidence Validation
-- Automatic Retry Logic
-- Technical Blog Generation
-- SEO Metadata Generation
-- Image Prompt Generation
-- Streamlit UI
+- Multi-agent LangGraph workflow
+- FastAPI REST API
+- Streamlit interface
+- Automatic web research
+- Evidence validation
+- Conditional retry logic
+- Markdown generation
+- SEO metadata generation
+- AI image generation
+- Markdown download
 
 ---
 
-## Planned Improvements
+# 🚧 Future Improvements
 
 - Grounded inline citations
-- AI-generated diagrams
+- Multiple LLM providers
+- Pollinations.ai image generation
 - LangSmith tracing
 - Streaming responses
-- Blog export (PDF/HTML)
+- PDF & HTML export
 - Search result caching
+- User authentication
+- Persistent blog history
 
 ---
 
-## Screenshots
+# 📸 Screenshots
 
-(Add screenshots here)
+> Add screenshots or GIFs here.
+
+Suggested screenshots:
+
+- Home page
+- Generated blog
+- Generated illustrations
+- FastAPI Swagger (`/docs`)
 
 ---
 
-## License
+# 📜 License
 
-MIT
+MIT License
