@@ -5,6 +5,7 @@ from typing import TypedDict
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_tavily import TavilySearch
 from langgraph.graph import END, START, StateGraph
+from backend.services.image_generator import generate_images
 
 from backend.llm import get_llm
 from backend.prompts import PLANNER_SYSTEM, WRITER_SYSTEM
@@ -36,6 +37,7 @@ class GraphState(TypedDict):
     search_results: list[SearchResult]
     evidence: Evidence | None
     article: WriterOutput | None
+    generated_images: list[str]  
     retries: int
     last_error: str | None
 
@@ -352,6 +354,24 @@ Instructions:
 
     return {"article": article}
 
+def image_node(state: GraphState) -> dict:
+    """
+    Generate images for the blog.
+    """
+
+    article = state.get("article")
+
+    if article is None:
+        return {"generated_images": []}
+
+    if not article.image_prompts:
+        return {"generated_images": []}
+
+    images = generate_images(article.image_prompts)
+
+    return {
+        "generated_images": images
+    }
 
 # ==================================================
 # Initial State Helper
@@ -365,6 +385,7 @@ def create_initial_state(request: BlogRequest) -> GraphState:
         "search_results": [],
         "evidence": None,
         "article": None,
+        "generated_images": [],
         "retries": 0,
         "last_error": None,
     }
@@ -381,6 +402,7 @@ builder.add_node("planner", planner_node)
 builder.add_node("search", search_node)
 builder.add_node("evidence", evidence_node)
 builder.add_node("writer", writer_node)
+builder.add_node("image", image_node)
 
 builder.add_edge(START, "planner")
 
@@ -404,6 +426,7 @@ builder.add_conditional_edges(
     },
 )
 
-builder.add_edge("writer", END)
+builder.add_edge("writer", "image")
+builder.add_edge("image", END)
 
 app = builder.compile()

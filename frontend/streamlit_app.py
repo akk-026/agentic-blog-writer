@@ -1,15 +1,9 @@
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.append(str(ROOT))
+import httpx
 import streamlit as st
 
-from backend.graph import app, create_initial_state
-from backend.schemas import BlogRequest
-
+API_URL = "http://127.0.0.1:8000"
 
 st.set_page_config(
     page_title="AI Blog Writer",
@@ -18,8 +12,7 @@ st.set_page_config(
 )
 
 st.title("✍️ AI Blog Writer")
-st.caption("Planner → Research → Writer (LangGraph)")
-
+st.caption("Planner → Research → Writer (LangGraph + FastAPI)")
 
 with st.sidebar:
     st.header("Blog Settings")
@@ -58,9 +51,9 @@ with st.sidebar:
 
     target_words = st.slider(
         "Target Words",
-        500,
-        3000,
-        1200,
+        min_value=500,
+        max_value=3000,
+        value=1200,
         step=100,
     )
 
@@ -77,53 +70,64 @@ if generate:
         st.error("Please enter a topic.")
         st.stop()
 
-    request = BlogRequest(
-        topic=topic,
-        audience=audience,
-        tone=tone,
-        blog_type=blog_type,
-        target_words=target_words,
-    )
-
-    state = create_initial_state(request)
+    payload = {
+        "topic": topic,
+        "audience": audience,
+        "tone": tone,
+        "blog_type": blog_type,
+        "target_words": target_words,
+    }
 
     progress = st.empty()
-
-    progress.info("🧠 Planning...")
+    progress.info("🧠 Planning, researching and writing...")
 
     try:
 
-        result = app.invoke(state)
+        response = httpx.post(
+            f"{API_URL}/generate",
+            json=payload,
+            timeout=300,
+        )
 
-        article = result["article"]
+        response.raise_for_status()
 
+        article = response.json()
         progress.success("✅ Blog generated!")
-
-        st.divider()
-
-        st.subheader("SEO Title")
-        st.write(article.seo_title)
-
-        st.subheader("Meta Description")
-        st.write(article.meta_description)
-
-        st.subheader("Image Prompts")
-
-        for prompt in article.image_prompts:
-            st.markdown(f"- {prompt}")
-
         st.divider()
 
         st.subheader("Blog")
+        st.markdown(article["markdown"])
 
-        st.markdown(article.markdown)
+        st.divider()
+
+        st.subheader("Illustrations")
+
+        if article.get("generated_images"):
+            for image in article["generated_images"]:
+                st.image(
+                    f"{API_URL}{image}",
+                    use_container_width=True,
+                )
+        else:
+            st.info("No illustrations generated.")
 
         st.download_button(
-            "Download Markdown",
-            article.markdown,
+            label="Download Markdown",
+            data=article["markdown"],
             file_name="blog.md",
             mime="text/markdown",
         )
+    except httpx.ConnectError:
+        progress.empty()
+        st.error(
+            "Could not connect to the FastAPI backend.\n\n"
+            "Make sure it is running with:\n\n"
+            "`uv run main.py`"
+        )
+
+    except httpx.HTTPStatusError as e:
+        progress.empty()
+        st.error(f"Backend returned an error:\n\n{e.response.text}")
 
     except Exception as e:
         progress.empty()
