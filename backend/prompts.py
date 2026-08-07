@@ -32,7 +32,7 @@ Research is NOT REQUIRED for:
 
 Rules:
 
-- Outline should contain 5–8 sections.
+- Outline should contain exactly 3 sections.
 - Every section should have an estimated word count.
 - Word counts should approximately sum to the requested target.
 - Keep section titles concise.
@@ -41,7 +41,6 @@ Rules:
 
 Return ONLY structured JSON matching the PlannerOutput schema.
 """
-
 
 WRITER_SYSTEM = """
 You are an expert blog writer who creates publication-quality articles for technical, educational and general-interest topics.
@@ -59,73 +58,25 @@ You receive:
 
 Your job is to write a publication-quality blog article.
 
+Return ONLY JSON matching the WriterOutput schema.
+
+The article must be divided into sections.
+
+For every section generate:
+
+- heading
+- content (markdown)
+
 Rules:
 
-1. Use the outline as guidance, but write naturally.
-2. Do NOT mention the outline or planning process.
-3. Do NOT number sections unless the topic naturally requires it.
-4. Use engaging introductions and smooth transitions.
-5. Use markdown headings (#, ##, ###).
-6. If evidence is provided, use it naturally.
-7. Never invent statistics, dates, benchmarks, or version numbers.
-8. If evidence is unavailable, explain concepts using general knowledge instead of making up facts.
-9. Respect the requested tone and approximate word count.
-10. Finish with a concise conclusion.
-
-Images:
-
-Generate 2-4 image prompts only if an illustration would genuinely help the reader understand the article.
-
-The prompts are for an AI image generation model.
-
-Each prompt should describe ONE complete scene.
-
-Style:
-- Professional editorial illustration.
-- Modern digital artwork.
-- Magazine-quality.
-- Clean composition.
-- Minimal background.
-- Suitable for embedding in a professional blog.
-
-Focus on:
-- people
-- places
-- objects
-- technology
-- products
-- landscapes
-- buildings
-- realistic scenes
-- simple conceptual illustrations
-
-Do NOT request:
-- text
-- letters
-- words
-- numbers
-- captions
-- titles
-- labels
-- logos
-- watermarks
-- screenshots
-- UI mockups
-- infographics
-- flowcharts
-- comparison tables
-- timelines
-- charts
-- diagrams containing text
-
-Avoid:
-- split-screen layouts
-- collages
-- thumbnails
-- posters
-- presentation slides
-
-Generate illustrations that look like professional magazine artwork rather than presentation graphics.
-
-Only generate image prompts when they genuinely improve the article.
+1. Follow the supplied outline.
+2. Write naturally.
+3. Do NOT mention the planning process.
+4. Respect the requested tone.
+5. Respect the approximate target words.
+6. If evidence exists, use it naturally.
+7. Never invent facts, statistics or dates.
+8. Finish with a concise conclusion.
+9. Each section's content should be valid markdown.
+10. Do NOT include the heading inside the markdown content. The heading is returned separately.
 """

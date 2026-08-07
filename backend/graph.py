@@ -5,7 +5,6 @@ from typing import TypedDict
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_tavily import TavilySearch
 from langgraph.graph import END, START, StateGraph
-from backend.services.image_generator import generate_images
 
 from backend.llm import get_llm
 from backend.prompts import PLANNER_SYSTEM, WRITER_SYSTEM
@@ -24,6 +23,7 @@ from backend.utils import (
     iso_to_date,
     should_retry_search,
 )
+from backend.schemas import BlogSection
 
 
 # ==================================================
@@ -37,7 +37,6 @@ class GraphState(TypedDict):
     search_results: list[SearchResult]
     evidence: Evidence | None
     article: WriterOutput | None
-    generated_images: list[str]  
     retries: int
     last_error: str | None
 
@@ -288,11 +287,15 @@ def writer_node(state: GraphState) -> dict:
 
     if plan is None:
         empty = WriterOutput(
-            markdown="# Draft unavailable\n\nThe planner did not produce a plan.",
-            seo_title=request.topic,
-            meta_description="",
-            image_prompts=[],
+    seo_title=request.topic,
+    meta_description="",
+    sections=[
+        BlogSection(
+            heading="Draft unavailable",
+            content="The planner did not produce a plan.",
         )
+    ],
+)
         return {"article": empty}
 
     evidence_text = (
@@ -302,13 +305,14 @@ def writer_node(state: GraphState) -> dict:
     )
 
     system_prompt = (
-        WRITER_SYSTEM
-        + "\n\n"
-        + "Return ONLY structured JSON matching WriterOutput.\n"
-        + "Write in clean markdown with headings for each section.\n"
-        + "If evidence exists, cite it naturally in the prose.\n"
-        + "Do not invent current facts.\n"
-    )
+    WRITER_SYSTEM
+    + "\n\n"
+    + "Return ONLY structured JSON matching WriterOutput.\n"
+    + "Each section must contain heading and content.\n"
+    + "The content field should contain markdown WITHOUT repeating the heading.\n"
+    + "If evidence exists, cite it naturally in the prose.\n"
+    + "Do not invent current facts.\n"
+)
     writing_notes = (
     "\n- ".join(plan.writing_notes)
     if plan.writing_notes
@@ -331,8 +335,10 @@ Evidence:
 {evidence_text}
 
 Instructions:
-- Write a complete markdown blog post.
-- Use one heading per outline section.
+- Return one section object for each outline section.
+- Each section must contain:
+  - heading
+  - markdown content
 - Respect the target word count as closely as possible.
 - Make the introduction and conclusion concise.
 - Keep the tone aligned with the request.
@@ -345,33 +351,15 @@ Instructions:
         ]
     )
 
-    article = WriterOutput(
-        markdown=clean_markdown(article.markdown),
-        seo_title=article.seo_title.strip(),
-        meta_description=article.meta_description.strip(),
-        image_prompts=[p.strip() for p in article.image_prompts if p.strip()],
-    )
+    for section in article.sections:
+        section.heading = section.heading.strip()
+        section.content = clean_markdown(section.content)
+
+
+    article.seo_title = article.seo_title.strip()
+    article.meta_description = article.meta_description.strip()
 
     return {"article": article}
-
-def image_node(state: GraphState) -> dict:
-    """
-    Generate images for the blog.
-    """
-
-    article = state.get("article")
-
-    if article is None:
-        return {"generated_images": []}
-
-    if not article.image_prompts:
-        return {"generated_images": []}
-
-    images = generate_images(article.image_prompts)
-
-    return {
-        "generated_images": images
-    }
 
 # ==================================================
 # Initial State Helper
@@ -385,7 +373,6 @@ def create_initial_state(request: BlogRequest) -> GraphState:
         "search_results": [],
         "evidence": None,
         "article": None,
-        "generated_images": [],
         "retries": 0,
         "last_error": None,
     }
@@ -402,7 +389,6 @@ builder.add_node("planner", planner_node)
 builder.add_node("search", search_node)
 builder.add_node("evidence", evidence_node)
 builder.add_node("writer", writer_node)
-builder.add_node("image", image_node)
 
 builder.add_edge(START, "planner")
 
@@ -426,7 +412,6 @@ builder.add_conditional_edges(
     },
 )
 
-builder.add_edge("writer", "image")
-builder.add_edge("image", END)
+builder.add_edge("writer", END)
 
 app = builder.compile()
