@@ -23,9 +23,13 @@ def generate_blog(request: BlogRequest):
     article = result["article"]
 
     return {
-    "seo_title": article.seo_title,
-    "meta_description": article.meta_description,
-    "markdown": article.markdown,
-    "image_prompts": article.image_prompts,
-    "generated_images": result["generated_images"],
-}
+        "seo_title": article.seo_title,
+        "meta_description": article.meta_description,
+        "sections": [
+            {
+                "heading": section.heading,
+                "content": section.content,
+            }
+            for section in article.sections
+        ],
+    }

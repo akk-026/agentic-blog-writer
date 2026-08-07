@@ -93,17 +93,24 @@ class Evidence(BaseModel):
 
     reason: str
 
+# ==================================================
+# Blog Sections
+# ==================================================
+
+
+class BlogSection(BaseModel):
+    heading: str
+
+    content: str
+
 
 # ==================================================
 # Writer Output
 # ==================================================
 
-
 class WriterOutput(BaseModel):
-    markdown: str
-
     seo_title: str
 
     meta_description: str
 
-    image_prompts: list[str]
+    sections: list[BlogSection]

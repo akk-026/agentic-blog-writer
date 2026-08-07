@@ -19,6 +19,7 @@ dependencies = [
     "pillow>=12.3.0",
     "pydantic>=2.13.4",
     "python-dotenv>=1.2.2",
+    "requests>=2.34.2",
     "streamlit>=1.59.2",
     "tavily-python>=0.7.26",
     "uvicorn>=0.51.0",

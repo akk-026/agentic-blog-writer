@@ -92,31 +92,32 @@ if generate:
         response.raise_for_status()
 
         article = response.json()
+
         progress.success("✅ Blog generated!")
-        st.divider()
-
-        st.subheader("Blog")
-        st.markdown(article["markdown"])
 
         st.divider()
 
-        st.subheader("Illustrations")
+        markdown = ""
 
-        if article.get("generated_images"):
-            for image in article["generated_images"]:
-                st.image(
-                    f"{API_URL}{image}",
-                    use_container_width=True,
-                )
-        else:
-            st.info("No illustrations generated.")
+        for section in article["sections"]:
+
+            st.header(section["heading"])
+
+            st.markdown(section["content"])
+
+            markdown += f"# {section['heading']}\n\n"
+            markdown += section["content"]
+            markdown += "\n\n"
+
+            st.divider()
 
         st.download_button(
             label="Download Markdown",
-            data=article["markdown"],
+            data=markdown,
             file_name="blog.md",
             mime="text/markdown",
         )
+
     except httpx.ConnectError:
         progress.empty()
         st.error(
