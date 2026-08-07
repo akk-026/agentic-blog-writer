@@ -235,18 +235,6 @@ Displayed in Streamlit and downloadable as a Markdown file.
 
 ---
 
-# 📸 Screenshots
-
-Add screenshots or GIFs here.
-
-Suggested screenshots:
-
-- Home page
-- Generated blog
-- FastAPI Swagger (`/docs`)
-
----
-
 # 📜 License
 
 MIT License
